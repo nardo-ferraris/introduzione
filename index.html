@@ -1,0 +1,478 @@
+
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Protocollo di Decodifica</title>
+  <style>
+    :root {
+      --bg: #f7f6f2;
+      --ink: #101418;
+      --muted: #43505b;
+      --card: #ffffff;
+      --line: #d9e0e5;
+      --accent: #0f766e;
+      --accent-2: #b45309;
+      --ok: #065f46;
+      --warn: #9a3412;
+      --radius: 16px;
+      --shadow: 0 12px 30px rgba(16, 20, 24, 0.08);
+      --maxw: 1100px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: "Avenir Next", "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 10% 0%, #e6f4f1 0%, transparent 36%),
+        radial-gradient(circle at 90% 20%, #fdecd2 0%, transparent 30%),
+        var(--bg);
+      line-height: 1.55;
+    }
+    .wrap { width: min(var(--maxw), 92vw); margin: 0 auto; }
+    header.hero { padding: 72px 0 44px; position: relative; overflow: hidden; }
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.82rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      border: 1px solid #9ad6d0;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: #f1fbf9;
+    }
+    h1 {
+      margin: 16px 0 14px;
+      font-size: clamp(2rem, 4vw, 3.5rem);
+      line-height: 1.05;
+      max-width: 14ch;
+    }
+    .lead {
+      font-size: clamp(1.02rem, 2vw, 1.2rem);
+      color: var(--muted);
+      max-width: 70ch;
+    }
+    .toc {
+      margin-top: 26px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .toc a {
+      text-decoration: none;
+      color: var(--ink);
+      background: #fff;
+      border: 1px solid var(--line);
+      padding: 8px 12px;
+      border-radius: 10px;
+      transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+    }
+    .toc a:hover { transform: translateY(-2px); border-color: #9bc8c3; box-shadow: var(--shadow); }
+    section {
+      padding: 28px 0;
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity .5s ease, transform .5s ease;
+    }
+    section.visible { opacity: 1; transform: translateY(0); }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: clamp(18px, 2.6vw, 28px);
+      box-shadow: var(--shadow);
+    }
+    h2 {
+      margin: 0 0 14px;
+      font-size: clamp(1.5rem, 2.7vw, 2.15rem);
+      line-height: 1.14;
+    }
+    h3 { margin: 22px 0 10px; font-size: clamp(1.1rem, 2vw, 1.35rem); }
+    p { margin: 0 0 12px; }
+    ul, ol { margin: 0 0 10px; padding-left: 1.1rem; }
+    li { margin: 6px 0; }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 860px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      margin: 14px 0 0;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    th, td {
+      text-align: left;
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    th { background: #f1f6f8; }
+    tr:last-child td { border-bottom: 0; }
+    .equation {
+      font-family: "Menlo", "Consolas", monospace;
+      font-size: clamp(0.95rem, 2vw, 1.1rem);
+      padding: 12px;
+      border-radius: 12px;
+      background: #0f172a;
+      color: #e5edf9;
+      overflow-x: auto;
+      margin: 12px 0;
+    }
+    .math-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+    .input-box {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .input-box label { display: block; font-size: 0.84rem; color: var(--muted); margin-bottom: 6px; }
+    .input-box input {
+      width: 100%;
+      border: 1px solid #c9d3db;
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 1rem;
+    }
+    .actions { margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap; }
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: transform .18s ease, opacity .18s ease;
+    }
+    button:hover { transform: translateY(-1px); }
+    .btn-main { background: var(--accent); color: #fff; }
+    .btn-soft { background: #e6f6f4; color: #064e47; }
+    .result {
+      margin-top: 12px;
+      padding: 11px 12px;
+      border-radius: 10px;
+      background: #f8fbfc;
+      border: 1px solid #dce7ed;
+      font-weight: 600;
+    }
+    .dark-list { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
+    .dark-item {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-left: 5px solid var(--accent-2);
+      border-radius: 10px;
+      padding: 11px 12px;
+    }
+    .dark-item b { display: block; margin-bottom: 4px; }
+    .audit-card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+    .check-grid { display: grid; gap: 8px; grid-template-columns: 1fr; margin-top: 10px; }
+    @media (min-width: 760px) { .check-grid { grid-template-columns: 1fr 1fr; } }
+    .check {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      background: #f9fbfc;
+      border: 1px solid #dee8ee;
+      border-radius: 10px;
+      padding: 8px 9px;
+      font-size: 0.94rem;
+    }
+    .check input { margin-top: 2px; }
+    .audit-result { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-weight: 600; }
+    .ok { background: #e8f7ef; color: var(--ok); border: 1px solid #b7e5c7; }
+    .warn { background: #fff1e9; color: var(--warn); border: 1px solid #f5cdb6; }
+    .quote {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-left: 4px solid var(--accent);
+      background: #f4fbfa;
+      color: #1e3d3a;
+      border-radius: 6px;
+    }
+    footer { padding: 36px 0 56px; color: #3c4a53; font-size: 0.95rem; }
+    .small { font-size: 0.9rem; color: #4f5d68; }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <span class="eyebrow">Protocollo di Decodifica</span>
+      <h1>L'Architettura della Tua Attenzione</h1>
+      <p class="lead">
+        Un percorso educativo per decodificare i meccanismi psicologici e computazionali dietro smartphone, social media e piattaforme
+        dell'economia dell'attenzione. Obiettivo: <strong>Emancipazione Cognitiva</strong>.
+      </p>
+      <nav class="toc" aria-label="Indice sezioni">
+        <a href="#intro">1. Introduzione</a>
+        <a href="#fondamenta">2. Fondamenta</a>
+        <a href="#neurobio">3. Neurobiologia</a>
+        <a href="#persuasione">4. Persuasione</a>
+        <a href="#audit">5. Audit di Agency</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section id="intro">
+      <article class="panel">
+        <h2>1. Introduzione Strategica: La Psicologia come Codice Sorgente</h2>
+        <p>
+          In un ecosistema digitale dove l'interazione costruisce identità, capire uno smartphone richiede più di abilità tecniche:
+          serve una decodifica psicologica rigorosa. Questo sito non è solo informativo, ma un protocollo analitico.
+        </p>
+        <p>
+          Le interfacce non sono neutre: sono ambienti di psicologia applicata su scala globale. Per chi è in adolescenza, fase in cui il cervello
+          è in riconfigurazione critica, conoscere questi meccanismi è una difesa concreta contro l'estrazione sistematica dell'attenzione.
+        </p>
+        <div class="quote">
+          Emancipazione Cognitiva: passare da consumatore passivo a designer critico della propria esistenza digitale.
+        </div>
+      </article>
+    </section>
+    <section id="fondamenta">
+      <article class="panel">
+        <h2>2. Le Fondamenta: Il Condizionamento come Infrastruttura</h2>
+        <div class="grid-2">
+          <div>
+            <h3>Pavlov e lo Stimolo Anticipatorio</h3>
+            <ul>
+              <li><strong>Campanello:</strong> segnale che anticipa il cibo e attiva risposta biologica.</li>
+              <li><strong>Notifica:</strong> suono/vibrazione che attiva riflesso automatico di controllo, prima di leggere il contenuto.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Skinner Box Digitale</h3>
+            <p>Lo smartphone come camera di condizionamento operante portatile.</p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Elemento Skinner Box</th>
+                  <th>Equivalente Smartphone</th>
+                  <th>Meccanismo Psicologico</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Leva</td>
+                  <td>Scroll / Swipe</td>
+                  <td>Azione strumentale per ottenere premio</td>
+                </tr>
+                <tr>
+                  <td>Rinforzo (cibo)</td>
+                  <td>Like / feedback sociale</td>
+                  <td>Aumento della frequenza del gesto</td>
+                </tr>
+                <tr>
+                  <td>Punizione negativa</td>
+                  <td>Ghosting / assenza di like</td>
+                  <td>Ansia e checking compulsivo</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <h3>Rinforzo Intermittente</h3>
+        <p>
+          L'imprevedibilità della ricompensa (logica da slot machine) rende il comportamento estremamente resistente all'estinzione:
+          non sapere quando arriverà il prossimo premio mantiene il ciclo attivo.
+        </p>
+      </article>
+    </section>
+    <section id="neurobio">
+      <article class="panel">
+        <h2>3. La Neurobiologia del Like: Modello Computazionale R<sub>L</sub></h2>
+        <p>
+          La dopamina non è solo piacere: è ricerca e anticipazione. Il comportamento online può essere letto con il Reward Prediction Error.
+        </p>
+        <div class="equation" aria-label="Formula Reward Prediction Error">
+          delta_t = R_t - (C * tau_Post_t) - (Rbar_t * tau_Post_t)
+        </div>
+        <div class="small">
+          R_t = ricompensa | C = costo dello sforzo | Rbar_t = costo opportunità dell'inazione | tau_Post_t = latenza tra i post
+        </div>
+        <h3>Simulatore rapido del delta</h3>
+        <p class="small">Inserisci valori ipotetici per visualizzare se il sistema spinge verso maggiore attività.</p>
+        <div class="math-grid">
+          <div class="input-box">
+            <label for="r">R_t (ricompensa attesa)</label>
+            <input id="r" type="number" step="0.1" value="12" />
+          </div>
+          <div class="input-box">
+            <label for="c">C (costo sforzo)</label>
+            <input id="c" type="number" step="0.1" value="2" />
+          </div>
+          <div class="input-box">
+            <label for="rbar">Rbar_t (costo opportunità)</label>
+            <input id="rbar" type="number" step="0.1" value="3" />
+          </div>
+          <div class="input-box">
+            <label for="tau">tau_Post_t (latenza)</label>
+            <input id="tau" type="number" step="0.1" value="1.5" />
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn-main" id="calc-delta">Calcola delta</button>
+          <button class="btn-soft" id="reset-delta">Reset</button>
+        </div>
+        <div class="result" id="delta-result" role="status" aria-live="polite">delta = ?</div>
+        <h3>Il Corto Circuito Adolescenziale</h3>
+        <p>
+          In adolescenza il sistema della ricompensa è più reattivo, mentre la corteccia prefrontale (controllo inibitorio e valutazione conseguenze)
+          matura più tardi: sistema frenante immaturo su motore biochimico ad alta potenza.
+        </p>
+      </article>
+    </section>
+    <section id="persuasione">
+      <article class="panel">
+        <h2>4. Architetture della Persuasione e Impatto Cognitivo</h2>
+        <p>
+          Nell'economia dell'attenzione, i sistemi ottimizzano ritenzione tramite proxy data e steering emotivo, non necessariamente comprensione semantica.
+        </p>
+        <div class="grid-2">
+          <div>
+            <h3>Proxy Data</h3>
+            <ul>
+              <li><strong>Dwell Time:</strong> tempo di permanenza su un contenuto.</li>
+              <li><strong>Micro-movements:</strong> micro-variazioni dello scroll che segnalano stati emotivi.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Emotional Steering</h3>
+            <p>
+              Ottimizzazione di contenuti che evocano emozioni ad alta attivazione (ansia, indignazione) perché trattengono più a lungo.
+            </p>
+          </div>
+        </div>
+        <h3>Glossario Dark Patterns</h3>
+        <div class="dark-list">
+          <div class="dark-item"><b>Infinite Scroll</b> Elimina punti di interruzione naturali e riduce il segnale di fine attività.</div>
+          <div class="dark-item"><b>Roach Motel</b> Iscrizione semplice, cancellazione complessa e frustrante.</div>
+          <div class="dark-item"><b>Confirmshaming</b> Linguaggio colpevolizzante per manipolare la scelta.</div>
+          <div class="dark-item"><b>Forced Continuity</b> Addebiti automatici dopo periodo gratuito senza avviso efficace.</div>
+        </div>
+        <h3>Stato delle Evidenze</h3>
+        <p>
+          La Replacement Theory suggerisce che il tempo su schermo può sostituire sonno, attività fisica e relazioni reali, con correlazioni negative
+          sulla performance scolastica e sulle funzioni esecutive.
+        </p>
+      </article>
+    </section>
+    <section id="audit">
+      <article class="panel">
+        <h2>5. Verso una Tecnologia Umana: Audit di Agency</h2>
+        <p>
+          Valuta una tua app principale sui sette principi del design umano. Se fallisce più di tre punti, l'architettura tende all'estrazione.
+        </p>
+        <div class="audit-card">
+          <label for="app-name"><strong>Nome App</strong></label>
+          <input id="app-name" type="text" placeholder="Es. Instagram, TikTok, YouTube..." style="width:100%;margin-top:8px;padding:10px;border:1px solid #c9d3db;border-radius:8px;">
+          <div class="check-grid">
+            <label class="check"><input type="checkbox" class="principle" /> Empowering: serve i tuoi obiettivi</label>
+            <label class="check"><input type="checkbox" class="principle" /> Finite: ha limiti chiari</label>
+            <label class="check"><input type="checkbox" class="principle" /> Respectful: rispetta attenzione e notifiche</label>
+            <label class="check"><input type="checkbox" class="principle" /> Transparent: algoritmo comprensibile</label>
+            <label class="check"><input type="checkbox" class="principle" /> Inclusive: rispetta vulnerabilità diverse</label>
+            <label class="check"><input type="checkbox" class="principle" /> Resilient: riduce tossicità e odio</label>
+            <label class="check"><input type="checkbox" class="principle" /> Intentional: favorisce scelte deliberate</label>
+          </div>
+          <div class="actions">
+            <button class="btn-main" id="run-audit">Esegui Audit</button>
+            <button class="btn-soft" id="reset-audit">Azzera</button>
+          </div>
+          <div id="audit-result" class="audit-result" role="status" aria-live="polite">Compila i criteri e avvia l'audit.</div>
+        </div>
+        <div class="quote">
+          La conoscenza è difesa: la libertà digitale inizia quando smetti di essere soggetto del laboratorio e diventi progettista del tuo spazio mentale.
+        </div>
+      </article>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <p><strong>Conclusione:</strong> la tecnologia deve convergere verso una <em>Calm Technology</em>: informare senza allarmare, supportare senza colonizzare attenzione.</p>
+      <p class="small">Protocollo educativo interattivo per consapevolezza critica, autonomia decisionale e design etico del tempo digitale.</p>
+    </div>
+  </footer>
+  <script>
+    (function () {
+      const sections = document.querySelectorAll("section");
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) entry.target.classList.add("visible");
+        });
+      }, { threshold: 0.12 });
+      sections.forEach((s) => io.observe(s));
+
+      const r = document.getElementById("r");
+      const c = document.getElementById("c");
+      const rbar = document.getElementById("rbar");
+      const tau = document.getElementById("tau");
+      const out = document.getElementById("delta-result");
+      const calc = document.getElementById("calc-delta");
+      const reset = document.getElementById("reset-delta");
+
+      function computeDelta() {
+        const rv = parseFloat(r.value) || 0;
+        const cv = parseFloat(c.value) || 0;
+        const rbv = parseFloat(rbar.value) || 0;
+        const tv = parseFloat(tau.value) || 0;
+        const delta = rv - (cv * tv) - (rbv * tv);
+        const direction = delta > 0
+          ? "spinta ad aumentare l'azione"
+          : delta < 0
+            ? "spinta a ridurre/evitare l'azione"
+            : "equilibrio instabile";
+        out.textContent = "delta = " + delta.toFixed(2) + " -> " + direction;
+      }
+
+      calc.addEventListener("click", computeDelta);
+      reset.addEventListener("click", () => {
+        r.value = 12;
+        c.value = 2;
+        rbar.value = 3;
+        tau.value = 1.5;
+        out.textContent = "delta = ?";
+      });
+
+      const runAudit = document.getElementById("run-audit");
+      const resetAudit = document.getElementById("reset-audit");
+      const auditResult = document.getElementById("audit-result");
+      const appName = document.getElementById("app-name");
+
+      function updateAudit() {
+        const checks = Array.from(document.querySelectorAll(".principle"));
+        const passed = checks.filter((el) => el.checked).length;
+        const failed = checks.length - passed;
+        const name = appName.value.trim() || "Questa app";
+
+        auditResult.classList.remove("ok", "warn");
+        if (failed > 3) {
+          auditResult.classList.add("warn");
+          auditResult.textContent = name + ": fallisce " + failed + "/7 criteri. Architettura orientata all'estrazione dell'attenzione.";
+        } else {
+          auditResult.classList.add("ok");
+          auditResult.textContent = name + ": supera " + passed + "/7 criteri. Mantieni monitoraggio e limiti intenzionali.";
+        }
+      }
+
+      runAudit.addEventListener("click", updateAudit);
+      resetAudit.addEventListener("click", () => {
+        document.querySelectorAll(".principle").forEach((el) => { el.checked = false; });
+        appName.value = "";
+        auditResult.classList.remove("ok", "warn");
+        auditResult.textContent = "Compila i criteri e avvia l'audit.";
+      });
+    })();
+  </script>
+</body>
+</html>
+```
